@@ -42,12 +42,17 @@ struct MenuContent: View {
 
     @ViewBuilder
     private var controlSection: some View {
+        Button("Open JARVIS") {
+            model.showMainWindow()
+        }
+        .keyboardShortcut("j")
+
         Button(engine.isMuted ? "Unmute" : "Mute") {
             engine.isMuted.toggle()
         }
         .keyboardShortcut("m")
 
-        Button(model.overlay.isVisible ? "Hide Orb" : "Show Orb") {
+        Button(model.overlay.isVisible ? "Hide Desktop Orb" : "Show Desktop Orb") {
             model.toggleOverlay()
         }
         .keyboardShortcut("o")
@@ -85,9 +90,10 @@ struct MenuContent: View {
             model.onboarding.show()
         }
 
+        // The only real quit. ⌘Q in the app menu just puts the window away —
+        // see AppDelegate.applicationShouldTerminate.
         Button("Quit JARVIS") {
-            NSApplication.shared.terminate(nil)
+            model.quit()
         }
-        .keyboardShortcut("q")
     }
 }

@@ -33,6 +33,14 @@ final class OrbRenderer: NSObject, MTKViewDelegate {
 
     static let particleCount = 2600
 
+    /// Vertical field of view. Shared by the projection matrix and the point
+    /// sizing below — they have to agree or the particles scale wrongly.
+    private static let fieldOfView: Float = 45 * .pi / 180
+
+    /// Radius of one particle, in the same world units as the shell (~22–29).
+    /// Deliberately small: the glow comes from additive overlap, not from size.
+    private static let particleWorldRadius: Float = 0.42
+
     private let device: MTLDevice
     private let queue: MTLCommandQueue
     private var pipeline: MTLRenderPipelineState?
@@ -164,7 +172,12 @@ final class OrbRenderer: NSObject, MTKViewDelegate {
             time: Float(CFAbsoluteTimeGetCurrent() - startTime),
             amplitude: amplitude,
             state: Float(stateIndex),
-            pointScale: Float(view.drawableSize.height) * 0.0042
+            // Projected size of `particleWorldRadius` at one world unit of depth;
+            // the shader divides by w. The old constant produced ~0.03px, so
+            // every point fell back on the 1.5px floor and the orb rendered as
+            // dust at any window size.
+            pointScale: Float(view.drawableSize.height) * Self.particleWorldRadius
+                        / (2 * tan(Self.fieldOfView / 2))
         )
 
         encoder.setRenderPipelineState(pipeline)
@@ -188,7 +201,7 @@ final class OrbRenderer: NSObject, MTKViewDelegate {
     }
 
     private func viewProjectionMatrix() -> simd_float4x4 {
-        let projection = Self.perspective(fovyRadians: 45 * .pi / 180, aspect: aspect, near: 1, far: 500)
+        let projection = Self.perspective(fovyRadians: Self.fieldOfView, aspect: aspect, near: 1, far: 500)
         let view = Self.translation(SIMD3<Float>(0, 0, -95))
         return projection * view
     }

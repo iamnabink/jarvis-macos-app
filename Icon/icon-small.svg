@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="JARVIS">
+  <title>JARVIS</title>
+  <!--
+    Design 1A at 32px and below. The bezel ring and the index tick drop out —
+    below ~40px they close up into noise — leaving the signal ring (widened to
+    56%) and a flat core. Same palette, fewer marks.
+  -->
+  <defs>
+    <radialGradient id="field-sm" gradientUnits="userSpaceOnUse" cx="16" cy="14.08" r="24.02">
+      <stop offset="0" stop-color="#241a12"/>
+      <stop offset="1" stop-color="#0b0c0e"/>
+    </radialGradient>
+    <clipPath id="squircle-sm">
+      <rect x="0" y="0" width="32" height="32" rx="7.2" ry="7.2"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle-sm)">
+    <rect x="0" y="0" width="32" height="32" fill="url(#field-sm)"/>
+    <circle cx="16" cy="16" r="8.46" fill="none" stroke="#e28e3a" stroke-width="1"/>
+    <circle cx="16" cy="16" r="4.8" fill="#ffbc6c"/>
+  </g>
+</svg>

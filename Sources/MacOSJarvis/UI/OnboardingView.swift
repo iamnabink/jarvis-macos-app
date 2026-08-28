@@ -33,9 +33,7 @@ struct OnboardingView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Image(systemName: "waveform.circle.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(Color(red: 0.298, green: 0.659, blue: 0.910))
+            JarvisMark(size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text("macOS JARVIS").font(.title2.weight(.semibold))
                 Text("Just A Rather Very Intelligent System")

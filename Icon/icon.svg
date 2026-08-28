@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="JARVIS">
+  <title>JARVIS</title>
+  <!--
+    Design 1A — HUD aperture. One warm signal colour against near-black so it
+    holds its own next to a dark dock. Primitives only (rings, a core, a tick)
+    so it survives 32px. Colours are the design's oklch values in sRGB:
+      #576574  oklch(0.5  0.03 250)   outer ring
+      #e28e3a  oklch(0.72 0.14 62)    signal ring / tick
+      #ffdfa5  oklch(0.93 0.09 72)    core, inner
+      #eb7c33  oklch(0.7  0.16 50)    core, outer
+  -->
+  <defs>
+    <!-- radial-gradient(circle at 50% 44%, #241a12, #101114 62%, #0b0c0e) -->
+    <radialGradient id="field" gradientUnits="userSpaceOnUse" cx="512" cy="450.56" r="768.75">
+      <stop offset="0" stop-color="#241a12"/>
+      <stop offset="0.62" stop-color="#101114"/>
+      <stop offset="1" stop-color="#0b0c0e"/>
+    </radialGradient>
+    <!-- radial-gradient(circle, #ffdfa5, #eb7c33) — farthest-corner extent -->
+    <radialGradient id="core" gradientUnits="userSpaceOnUse" cx="512" cy="512" r="217.22">
+      <stop offset="0" stop-color="#ffdfa5"/>
+      <stop offset="1" stop-color="#eb7c33"/>
+    </radialGradient>
+    <clipPath id="squircle">
+      <rect x="0" y="0" width="1024" height="1024" rx="230.4" ry="230.4"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#field)"/>
+    <!-- outer bezel — 74% box, 1px border at 128px -->
+    <circle cx="512" cy="512" r="374.88" fill="none" stroke="#576574" stroke-width="8"/>
+    <!-- signal ring — 52% box, 2px border at 128px -->
+    <circle cx="512" cy="512" r="258.24" fill="none" stroke="#e28e3a" stroke-width="16"/>
+    <!-- core — 30% box -->
+    <circle cx="512" cy="512" r="153.6" fill="url(#core)"/>
+    <!-- index tick — 2 x 11% at top 6% -->
+    <rect x="504" y="61.44" width="16" height="112.64" fill="#e28e3a"/>
+  </g>
+</svg>

@@ -22,6 +22,31 @@ final class JarvisEngine: ObservableObject {
     /// Spectrum bands driving the orb.
     @Published private(set) var levels = [Float](repeating: 0, count: SpectrumAnalyzer.bandCount)
 
+    /// What has actually been said, both ways. The menu bar only ever had room
+    /// for the last line; the main window shows the conversation.
+    @Published private(set) var transcript: [Turn] = []
+
+    struct Turn: Identifiable, Sendable {
+        enum Speaker: Sendable { case user, jarvis }
+        let id = UUID()
+        let speaker: Speaker
+        let text: String
+        let at = Date()
+    }
+
+    /// Kept short — this is a conversation view, not a log. The durable record
+    /// is `history` for the model and SQLite for anything worth remembering.
+    private let transcriptLimit = 60
+
+    private func record(_ speaker: Turn.Speaker, _ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        transcript.append(Turn(speaker: speaker, text: trimmed))
+        if transcript.count > transcriptLimit {
+            transcript.removeFirst(transcript.count - transcriptLimit)
+        }
+    }
+
     // MARK: Collaborators
 
     private let recognizer = SpeechRecognizer()
@@ -125,6 +150,7 @@ final class JarvisEngine: ObservableObject {
         SystemVoice.shared.stop()
 
         lastHeard = transcript
+        record(.user, transcript)
         transition(to: .thinking)
 
         guard await MainActor.run(body: { Config.shared.isConfigured }) else {
@@ -233,6 +259,7 @@ final class JarvisEngine: ObservableObject {
         }
 
         lastSpoken = clean
+        record(.jarvis, clean)
         Log.brain.info("JARVIS: \(clean, privacy: .private)")
         transition(to: .speaking)
 
@@ -306,6 +333,7 @@ final class JarvisEngine: ObservableObject {
 
     func clearConversation() {
         history.removeAll()
+        transcript.removeAll()
         lastHeard = ""
         lastSpoken = ""
     }

@@ -1,6 +1,11 @@
+<img src="Icon/icon-1024.png" alt="" width="128" align="left" hspace="20" vspace="6">
+
 # macOS JARVIS
 
 **Just A Rather Very Intelligent System — a voice assistant that actually lives on your Mac.**
+
+<br clear="left">
+
 
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-black)
 ![Swift](https://img.shields.io/badge/Swift-6.0-orange)
@@ -43,20 +48,41 @@ your Mac and sits in the menu bar until you speak to it.
 > Only Anthropic and Fish Audio are wired up today. Multi-provider support for both
 > the model and the voice is the next thing on the [roadmap](#roadmap).
 
-## Build and run
+## Run it
+
+Build the app, move it to `/Applications`, and launch it. This is the flow you want
+— JARVIS is a menu-bar agent meant to sit there all day, not something you start
+from a terminal each time.
 
 ```bash
 git clone https://github.com/iamnabink/jarvis-macos-app.git
 cd jarvis-macos-app
-./build.sh
-open "build/macOS JARVIS.app"
+
+./build.sh                                  # signed .app in build/
+cp -R "build/macOS JARVIS.app" /Applications/
+open "/Applications/macOS JARVIS.app"
 ```
 
 `build.sh` compiles the Metal shaders, builds the Swift package, assembles the app
-bundle, and signs it with your Developer ID (falling back to ad-hoc). To install:
+bundle, and signs it with your Developer ID (falling back to ad-hoc).
+
+First launch opens the setup window — [keys, then permissions](#first-run). After
+that JARVIS is the orb icon in your menu bar.
+
+**Make it permanent:** Settings › **Launch at login**. JARVIS then starts with your
+Mac and is listening before you've opened anything else. There is no Dock icon and
+no window — the menu bar is the whole interface.
+
+Run it from `/Applications` rather than out of `build/`: macOS ties permission
+grants to the app's location as well as its signature, so a copy that moves keeps
+re-asking for the microphone.
+
+### Developing on it
+
+Build and run in place, skipping the install step:
 
 ```bash
-cp -R "build/macOS JARVIS.app" /Applications/
+./build.sh debug && open "build/macOS JARVIS.app"
 ```
 
 > **`swift build` alone is not enough.** It produces a bare binary with no
@@ -66,6 +92,10 @@ cp -R "build/macOS JARVIS.app" /Applications/
 > **Opening the package in Xcode?** Set the run destination to **My Mac**. Xcode
 > defaults new Swift packages to an iOS destination, where `import AppKit` fails with
 > *"No such module 'AppKit'"*. The package is macOS-only.
+
+The app icon is generated from SVG masters in [`Icon/`](Icon/) — edit those and run
+`./Icon/build-icons.sh` to regenerate `Resources/AppIcon.icns`, which `build.sh`
+picks up on the next build.
 
 To notarize for distribution on other Macs:
 
