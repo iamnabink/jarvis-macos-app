@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- NOT sandboxed on purpose: JARVIS spawns the `claude` CLI, drives other
+         apps over Apple Events, and reads/writes arbitrary project directories.
+         App Sandbox would break all three, so this ships Developer ID + notarized
+         (direct distribution), not Mac App Store. -->
+    <key>com.apple.security.automation.apple-events</key>   <true/>
+    <key>com.apple.security.device.audio-input</key>        <true/>
+    <key>com.apple.security.personal-information.calendars</key> <true/>
+    <key>com.apple.security.cs.allow-jit</key>              <true/>
+</dict>
+</plist>

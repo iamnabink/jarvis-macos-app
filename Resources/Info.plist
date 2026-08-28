@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>                   <string>macOS JARVIS</string>
+    <key>CFBundleDisplayName</key>            <string>macOS JARVIS</string>
+    <key>CFBundleExecutable</key>             <string>MacOSJarvis</string>
+    <key>CFBundleIdentifier</key>             <string>ai.jarvis.macos</string>
+    <key>CFBundlePackageType</key>            <string>APPL</string>
+    <key>CFBundleShortVersionString</key>     <string>1.0.0</string>
+    <key>CFBundleVersion</key>                <string>1</string>
+    <key>LSMinimumSystemVersion</key>         <string>14.0</string>
+
+    <!-- Menu-bar agent: no Dock icon, runs continuously in the status bar. -->
+    <key>LSUIElement</key>                    <true/>
+
+    <!-- TCC permission prompts. Each string is what the user reads in the dialog. -->
+    <key>NSMicrophoneUsageDescription</key>
+    <string>JARVIS listens to your voice so you can speak to it naturally.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>JARVIS transcribes your speech on-device to understand what you ask for.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>JARVIS reads your schedule so it can tell you what is on your calendar.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>JARVIS reads and creates reminders when you ask it to track a task.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>JARVIS controls Chrome, Mail, Notes and Terminal on your behalf to carry out what you ask.</string>
+    <key>NSSystemAdministrationUsageDescription</key>
+    <string>JARVIS inspects open windows to stay aware of what you are working on.</string>
+</dict>
+</plist>
