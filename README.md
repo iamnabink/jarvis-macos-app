@@ -12,12 +12,15 @@
 ![Build](https://img.shields.io/badge/build-Developer%20ID%20signed-blue)
 ![Licence](https://img.shields.io/badge/licence-source--available%2C%20non--commercial-lightgrey)
 
-A native menu-bar agent that listens continuously, answers in a British butler's
-voice, and gets real work done — reads your calendar, browses in Chrome, sees your
-screen, and drives Claude Code to build software while you talk.
+A native Mac app that listens continuously, answers in a British butler's voice, and
+gets real work done — reads your calendar, browses in Chrome, sees your screen, and
+drives Claude Code to build software while you talk.
 
-One signed `.app`. No server, no localhost, no background daemon. It starts with
-your Mac and sits in the menu bar until you speak to it.
+One signed `.app`. No server, no localhost, no background daemon. It opens as a
+real window — the particle orb, full size, with the conversation under it — and
+drops back to the menu bar when you close it, still listening.
+
+![macOS JARVIS](docs/screenshot.png)
 
 ---
 
@@ -51,8 +54,8 @@ your Mac and sits in the menu bar until you speak to it.
 ## Run it
 
 Build the app, move it to `/Applications`, and launch it. This is the flow you want
-— JARVIS is a menu-bar agent meant to sit there all day, not something you start
-from a terminal each time.
+— JARVIS is meant to sit there all day, not something you start from a terminal each
+time.
 
 ```bash
 git clone https://github.com/iamnabink/jarvis-macos-app.git
@@ -67,11 +70,11 @@ open "/Applications/macOS JARVIS.app"
 bundle, and signs it with your Developer ID (falling back to ad-hoc).
 
 First launch opens the setup window — [keys, then permissions](#first-run). After
-that JARVIS is the orb icon in your menu bar.
+that the orb window is up and JARVIS is listening, with the same mark sitting in
+your menu bar.
 
 **Make it permanent:** Settings › **Launch at login**. JARVIS then starts with your
-Mac and is listening before you've opened anything else. There is no Dock icon and
-no window — the menu bar is the whole interface.
+Mac and is listening before you've opened anything else.
 
 Run it from `/Applications` rather than out of `build/`: macOS ties permission
 grants to the app's location as well as its signature, so a copy that moves keeps
@@ -129,14 +132,20 @@ current state and links straight to the right System Settings pane.
 
 ## Using it
 
-JARVIS lives in the menu bar. The icon is the status readout:
+JARVIS opens in a window, and lives in the menu bar. The menu-bar glyph is the app's
+own mark, reduced for 18pt, and it is the status readout:
 
-| Icon | Meaning |
+| Menu-bar glyph | Meaning |
 |---|---|
-| `circle.dotted` | idle |
-| `waveform` | listening |
-| `circle.hexagongrid` | thinking |
-| `waveform.circle.fill` | speaking |
+| hollow ring | idle |
+| ring with a lit core | listening |
+| segmented ring | thinking |
+| ring, core and arcs | speaking |
+
+**Closing the window does not quit.** Neither does ⌘Q — both put JARVIS back in the
+menu bar with the microphone still open, which is the point of an assistant. Click
+the Dock icon to bring the window back. To actually stop him, use **Quit JARVIS** in
+the menu-bar menu.
 
 Just talk. Try:
 
@@ -149,8 +158,11 @@ Just talk. Try:
 - "Jump into the client engine project"
 - "Build me a landing page for a coffee shop"
 
-**The orb** is a full-screen, click-through overlay that sits just above your
-wallpaper — always present, never in the way. Toggle it from the menu.
+**The orb** comes in two forms. In the main window it is the whole point: a Metal
+particle shell that ripples with the actual audio spectrum while JARVIS listens and
+answers. Separately, **the desktop orb** is a full-screen, click-through overlay that
+sits just above your wallpaper — always present, never in the way. Toggle it from
+the window's control bar or the menu.
 
 **Work Mode** points JARVIS at one project and makes him Claude Code's voice: you
 speak, `claude -p` does the work, JARVIS reads back the result.
@@ -190,7 +202,7 @@ microphone → SFSpeechRecognizer → JarvisEngine → Anthropic Messages API
 
 | Layer | Implementation |
 |---|---|
-| Shell | SwiftUI `MenuBarExtra`, `LSUIElement` agent (no Dock icon) |
+| Shell | SwiftUI: an `NSWindow` main window plus a `MenuBarExtra`; regular app, Dock icon and all |
 | Hearing | `SFSpeechRecognizer` + `AVAudioEngine`, on-device, custom silence endpointing |
 | Voice | Fish Audio REST → `AVAudioPlayerNode`; `AVSpeechSynthesizer` fallback |
 | Orb | Metal particle shader driven by a vDSP FFT tap on the output mixer |
@@ -293,7 +305,7 @@ a self-contained file and a Settings row, which makes it a good first pull reque
 
 ## Credits
 
-Built by [Nabraj Khadka](https://github.com/iamnabink).
+Made by **Nabraj Khadka** — [@iamnabink](https://github.com/iamnabink).
 
 The JARVIS persona and action-tag design originate in Ethan Rogers's
 [JARVIS assistant](https://ethanplus.ai), under whose licence this project ships.

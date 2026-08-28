@@ -18,7 +18,7 @@ shader library is only assembled by `build.sh`.
 ## Architecture
 | Layer | Implementation |
 |---|---|
-| Shell | SwiftUI `MenuBarExtra`, `LSUIElement` agent (no Dock icon) |
+| Shell | SwiftUI: `MainWindowController` (an `NSWindow`) + `MenuBarExtra`; regular app, Dock icon |
 | Hearing | `SFSpeechRecognizer` + `AVAudioEngine`, on-device, custom silence endpointing |
 | Voice | Fish Audio REST → `AVAudioPlayerNode`; `AVSpeechSynthesizer` fallback |
 | Orb | Metal particle shader driven by a vDSP FFT tap on the output mixer |
@@ -40,8 +40,17 @@ shader library is only assembled by `build.sh`.
 - **The mic pauses while JARVIS speaks**, or he transcribes his own voice back.
   `JarvisState.microphoneShouldRun` is the single source of truth.
 - **Keys live in the login keychain**, never in a file.
-- **A menu-bar agent cannot take focus** on macOS 14+. Windows that must appear
-  use `.floating` level plus `orderFrontRegardless()` — see `OnboardingWindow`.
+- **Windows are AppKit-owned, not SwiftUI `Window` scenes.** `openWindow` is only
+  reachable from a SwiftUI environment, and a scene the user closed once is
+  remembered as closed and will not reopen on the next launch. See
+  `MainWindowController` and `OnboardingWindowController`.
+- **Host SwiftUI with `NSHostingController`, not a bare `NSHostingView`.** Assigning
+  the view straight to `contentView` leaves it outside the responder chain: the
+  controls render but never receive clicks.
+- **Closing the window and ⌘Q do not quit.** `applicationShouldTerminate` cancels
+  both and retreats to the menu bar; only `AppModel.quit()` (the menu-bar item)
+  really terminates. A system logout carries a `'why?'` reason and is allowed
+  through, or macOS reports that JARVIS cancelled the logout.
 
 ## Models
 - Voice turns: `claude-haiku-4-5` — latency matters for one-sentence replies.

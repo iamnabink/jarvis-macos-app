@@ -40,20 +40,21 @@ final class MainWindowController {
         // The orb runs edge to edge, under the traffic lights.
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-        window.isMovableByWindowBackground = true
+        // Not movable by background: the control bar and the transcript fill most
+        // of the window, and background-dragging competes with them for clicks.
+        // The transparent title bar area is still draggable, which is enough.
+        window.isMovableByWindowBackground = false
         window.backgroundColor = NSColor(MarkColor.fieldEdge)
         window.appearance = NSAppearance(named: .darkAqua)
         window.minSize = NSSize(width: 620, height: 520)
         // Closing the window must not destroy it — JARVIS keeps listening, and
         // reopening should bring back the same window with its conversation.
         window.isReleasedWhenClosed = false
-        // A bare `contentView = NSHostingView(...)` sizes itself to the view's
-        // fitting size and stays there — on a resizable window that leaves the
-        // content anchored in one corner with dead space around it. Pin it.
-        let host = NSHostingView(rootView: MainWindowView(model: model))
-        host.frame = NSRect(x: 0, y: 0, width: 900, height: 660)
-        host.autoresizingMask = [.width, .height]
-        window.contentView = host
+        // An NSHostingController rather than a bare NSHostingView: assigning the
+        // view directly leaves it outside the window's responder chain, so the
+        // SwiftUI controls render but never receive clicks and expose nothing to
+        // accessibility. The controller wires both up, and sizes to the window.
+        window.contentViewController = NSHostingController(rootView: MainWindowView(model: model))
         window.center()
         window.setFrameAutosaveName("JarvisMainWindow")
 

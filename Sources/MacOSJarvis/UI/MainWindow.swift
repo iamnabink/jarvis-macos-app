@@ -237,15 +237,16 @@ struct MainWindowView: View {
 
             Spacer()
 
-            if !model.config.isConfigured {
-                Text("Add your API keys to bring JARVIS online")
-                    .font(.system(size: 11))
-                    .foregroundStyle(MarkColor.signal.opacity(0.8))
-            }
-
-            control("gearshape.fill", label: "Settings", on: false) {
-                AppModel.openSettings()
-            }
+            // Settings lives in the menu bar (and ⌘,) rather than here: a button
+            // in this window has to reach the SwiftUI `Settings` scene through
+            // the responder chain, which our own NSWindow is not part of.
+            Text(model.config.isConfigured
+                 ? "Settings in the menu bar"
+                 : "Add your API keys in Settings to bring JARVIS online")
+                .font(.system(size: 11))
+                .foregroundStyle(model.config.isConfigured
+                                 ? .white.opacity(0.28)
+                                 : MarkColor.signal.opacity(0.85))
         }
         .padding(.horizontal, 18)
         .frame(height: 54)

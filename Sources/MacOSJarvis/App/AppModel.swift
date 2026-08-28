@@ -59,32 +59,6 @@ final class AppModel: ObservableObject {
         mainWindow.show()
     }
 
-    /// `SettingsLink` only exists inside a SwiftUI `Scene`; the main window is an
-    /// `NSWindow` we own, so it opens the Settings scene through AppKit instead.
-    static func openSettings() {
-        NSApp.activate()
-
-        // macOS 14 renamed the selector; try both, newest first.
-        let selectors = [Selector(("showSettingsWindow:")), Selector(("showPreferencesWindow:"))]
-        for selector in selectors where NSApp.sendAction(selector, to: nil, from: nil) { return }
-
-        // `sendAction` only reaches the Settings scene if something in the
-        // responder chain handles it, and with our own NSWindow key it may not.
-        // The app menu's own Settings item always does.
-        guard let appMenu = NSApp.mainMenu?.item(at: 0)?.submenu else {
-            Log.app.error("Could not open Settings: no app menu")
-            return
-        }
-        for selector in selectors {
-            let index = appMenu.indexOfItem(withTarget: nil, andAction: selector)
-            if index >= 0 {
-                appMenu.performActionForItem(at: index)
-                return
-            }
-        }
-        Log.app.error("Could not open Settings: no menu item found")
-    }
-
     // MARK: - Quitting
 
     /// Set only by the menu-bar "Quit JARVIS" item. Everything else that looks
