@@ -59,6 +59,10 @@ final class JarvisEngine: ObservableObject {
     /// Rolling conversation history, trimmed to keep the request small.
     private var history: [AnthropicClient.Message] = []
     private let historyLimit = 20
+    /// Ceiling on one merged assistant turn. Proactive lines merge into the
+    /// previous reply when no user turn separates them, so without this a run of
+    /// background notifications grows a single entry that rides on every request.
+    private let mergedTurnLimit = 600
 
     /// Tier two of the memory: turns that have aged out of `history`, and the
     /// running summary they are folded into. The window alone forgets anything
@@ -160,6 +164,10 @@ final class JarvisEngine: ObservableObject {
 
         lastHeard = transcript
         record(.user, transcript)
+        // Before anything that can fail: on the no-keys and error paths the
+        // apology is still an assistant reply, and it needs this turn in front
+        // of it or it merges into the previous one and the question is lost.
+        history.append(.user(transcript))
         transition(to: .thinking)
 
         guard await MainActor.run(body: { Config.shared.isConfigured }) else {
@@ -170,8 +178,6 @@ final class JarvisEngine: ObservableObject {
         do {
             let reply = try await respond(to: transcript)
             let (speech, action) = ActionParser.extract(from: reply)
-
-            history.append(.user(transcript))
 
             // Speak first, act second — the reply should not wait on Chrome opening.
             // `speak` is what writes the assistant side of history, so the spoken
@@ -225,7 +231,9 @@ final class JarvisEngine: ObservableObject {
         let system = await buildSystemPrompt(for: text)
         return try await anthropic.complete(
             system: system,
-            messages: messageWindow + [.user(text)],
+            // The window already ends with this turn — `handle` records it
+            // before the request so a failure cannot drop it.
+            messages: messageWindow,
             // 250, matching the web app. The persona asks for one sentence, two
             // at most; a 600-token budget made that a suggestion rather than a
             // limit and he rambled.
@@ -241,7 +249,8 @@ final class JarvisEngine: ObservableObject {
         if let last = history.last, last.role == "assistant" {
             // A reply and its follow-up are one assistant turn, not two — the
             // API expects the roles to alternate.
-            history[history.count - 1] = .assistant(last.content + " " + text)
+            let merged = last.content + " " + text
+            history[history.count - 1] = .assistant(String(merged.suffix(mergedTurnLimit)))
         } else {
             history.append(.assistant(text))
         }
