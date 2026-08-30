@@ -40,6 +40,21 @@ shader library is only assembled by `build.sh`.
 - **The mic pauses while JARVIS speaks**, or he transcribes his own voice back.
   `JarvisState.microphoneShouldRun` is the single source of truth.
 - **Keys live in the login keychain**, never in a file.
+- **Three-tier conversation memory**, ported from the Python app. The message
+  window (`historyLimit = 20`) is only tier one; turns rotating out are collected
+  in `pendingSummaryInput` and folded into `sessionSummary` by a background Haiku
+  call every `summariseEveryTurns`. Dropping them instead — which the first port
+  did — is what made him lose the thread past ten exchanges.
+- **`lastSpoken` is fed back into the system prompt** as "YOUR LAST RESPONSE — DO
+  NOT REPEAT IT". Without it he repeats himself; it is the single strongest lever
+  on that, and it must stay at the end of the prompt where recency helps.
+- **Recall is searched, not listed.** `MemoryStore.promptBlock(matching:)` runs the
+  FTS5 `search` against the current utterance before falling back to `recent()`.
+  A topic-blind block rarely surfaces the one memory that matters.
+- **History stores the spoken text, not the raw reply.** Action tags are stripped
+  before `history.append(.assistant:)` — leaving them in burns context and primes
+  him to emit tags for their own sake. An action-only turn still needs a non-empty
+  assistant message or the next request is rejected.
 - **Windows are AppKit-owned, not SwiftUI `Window` scenes.** `openWindow` is only
   reachable from a SwiftUI environment, and a scene the user closed once is
   remembered as closed and will not reopen on the next launch. See
@@ -54,9 +69,12 @@ shader library is only assembled by `build.sh`.
 
 ## Models
 - Voice turns: `claude-haiku-4-5` — latency matters for one-sentence replies.
-- Research, screen vision, summarisation: `claude-opus-5` with adaptive thinking.
+- Research, screen vision, deep summarisation: `claude-opus-5` with adaptive thinking.
+- The rolling session summary: `claude-haiku-4-5`, 200 tokens — it runs every few
+  turns for the whole session, so it has to be cheap.
 
 ## Persona rules
-British butler, dry wit, one or two sentences maximum spoken. Action tags
+British butler, dry wit, one or two sentences maximum spoken — enforced
+structurally by `maxTokens: 250` on the voice turn, not just by the prompt. Action tags
 (`[ACTION:BUILD]`, `[ACTION:BROWSE]`, …) are appended after the speech and stripped
 before TTS. `SpeechText.clean` removes markdown and the banned-phrase list.

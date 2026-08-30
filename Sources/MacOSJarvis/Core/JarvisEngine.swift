@@ -60,6 +60,15 @@ final class JarvisEngine: ObservableObject {
     private var history: [AnthropicClient.Message] = []
     private let historyLimit = 20
 
+    /// Tier two of the memory: turns that have aged out of `history`, and the
+    /// running summary they are folded into. The window alone forgets anything
+    /// past the last ten exchanges, which is what made him lose the thread.
+    private var sessionSummary = ""
+    private var pendingSummaryInput: [AnthropicClient.Message] = []
+    private var turnsSinceSummary = 0
+    private var summaryInFlight = false
+    private let summariseEveryTurns = 5
+
     /// Guards against two turns overlapping if speech arrives mid-response.
     private var turnInFlight = false
     private var started = false
@@ -163,10 +172,10 @@ final class JarvisEngine: ObservableObject {
             let (speech, action) = ActionParser.extract(from: reply)
 
             history.append(.user(transcript))
-            history.append(.assistant(reply))
-            trimHistory()
 
             // Speak first, act second — the reply should not wait on Chrome opening.
+            // `speak` is what writes the assistant side of history, so the spoken
+            // text lands there rather than the raw reply and its action tags.
             if !speech.isEmpty {
                 await speak(speech)
             }
@@ -176,6 +185,14 @@ final class JarvisEngine: ObservableObject {
                     await speak(followUp)
                 }
             }
+
+            // A turn that only acted still needs an assistant reply, or the next
+            // user turn lands back-to-back with this one.
+            if history.last?.role != "assistant" {
+                history.append(.assistant("(acted without speaking)"))
+            }
+            trimHistory()
+            updateSummaryIfDue()
 
             if speech.isEmpty && action == nil {
                 transition(to: .listening)
@@ -205,17 +222,94 @@ final class JarvisEngine: ObservableObject {
             )
         }
 
-        let system = await buildSystemPrompt()
+        let system = await buildSystemPrompt(for: text)
         return try await anthropic.complete(
             system: system,
-            messages: history + [.user(text)],
-            maxTokens: 600
+            messages: messageWindow + [.user(text)],
+            // 250, matching the web app. The persona asks for one sentence, two
+            // at most; a 600-token budget made that a suggestion rather than a
+            // limit and he rambled.
+            maxTokens: 250
         )
     }
 
+    /// Everything he actually says goes into the window — the greeting and any
+    /// proactive line included. Leaving the greeting out is exactly why he said
+    /// "good morning" twice: the model had no assistant turn showing he already
+    /// had, so a fresh-looking conversation invited a fresh greeting.
+    private func appendSpoken(_ text: String) {
+        if let last = history.last, last.role == "assistant" {
+            // A reply and its follow-up are one assistant turn, not two — the
+            // API expects the roles to alternate.
+            history[history.count - 1] = .assistant(last.content + " " + text)
+        } else {
+            history.append(.assistant(text))
+        }
+    }
+
+    /// The message window as the API wants it: first turn from the user.
+    /// The greeting is an assistant turn with nothing before it, so give it a
+    /// stub to hang from rather than dropping it.
+    private var messageWindow: [AnthropicClient.Message] {
+        guard history.first?.role == "assistant" else { return history }
+        return [.user("(start of session)")] + history
+    }
+
     private func trimHistory() {
-        if history.count > historyLimit {
-            history.removeFirst(history.count - historyLimit)
+        let excess = history.count - historyLimit
+        guard excess > 0 else { return }
+        // Hold on to what is rotating out — it becomes the rolling summary
+        // rather than being dropped on the floor.
+        pendingSummaryInput.append(contentsOf: history.prefix(excess))
+        history.removeFirst(excess)
+    }
+
+    /// Fold aged-out turns into `sessionSummary`. Runs detached so the voice
+    /// loop never waits on it, and only every few turns so it is one cheap
+    /// Haiku call per batch rather than one per exchange.
+    private func updateSummaryIfDue() {
+        turnsSinceSummary += 1
+        guard turnsSinceSummary >= summariseEveryTurns,
+              !pendingSummaryInput.isEmpty,
+              !summaryInFlight
+        else { return }
+
+        turnsSinceSummary = 0
+        summaryInFlight = true
+        let rotated = pendingSummaryInput
+        let previous = sessionSummary
+        pendingSummaryInput = []
+
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.summaryInFlight = false }
+
+            let joined = rotated
+                .map { "\($0.role): \($0.content.prefix(200))" }
+                .joined(separator: "\n")
+
+            let updated = try? await self.anthropic.complete(
+                system: "You maintain a running summary of a conversation. Reply with the summary only.",
+                messages: [.user("""
+                Update this conversation summary to include the new messages.
+
+                Current summary: \(previous.isEmpty ? "(start of conversation)" : previous)
+
+                New messages to incorporate:
+                \(joined)
+
+                Write an updated summary in 2-4 sentences capturing the key topics, \
+                decisions, and context. Be concise.
+                """)],
+                maxTokens: 200
+            )
+            if let updated, !updated.isEmpty {
+                self.sessionSummary = updated
+                Log.brain.info("Session summary updated (\(rotated.count, privacy: .public) turns folded in)")
+            } else {
+                // Keep the batch for the next attempt rather than losing it.
+                self.pendingSummaryInput.insert(contentsOf: rotated, at: 0)
+            }
         }
     }
 
@@ -223,13 +317,13 @@ final class JarvisEngine: ObservableObject {
 
     /// Assemble everything JARVIS knows before each turn. Gathered concurrently —
     /// Mail in particular is slow enough to matter.
-    private func buildSystemPrompt() async -> String {
+    private func buildSystemPrompt(for text: String) async -> String {
         let name = Config.shared.addressName
 
         async let weather   = Weather.shared.current()
         async let calendar  = CalendarAccess.promptBlock()
         async let tasks     = TaskStore.promptBlock()
-        async let memories  = MemoryStore.promptBlock()
+        async let memories  = MemoryStore.promptBlock(matching: text)
         async let dispatches = DispatchStore.promptBlock()
         async let screen    = ScreenAwareness.promptBlock()
 
@@ -245,7 +339,9 @@ final class JarvisEngine: ObservableObject {
             memories: await memories,
             dispatches: await dispatches,
             projects: Projects.promptBlock(),
-            screen: await screen
+            screen: await screen,
+            lastResponse: lastSpoken,
+            sessionSummary: sessionSummary
         ))
     }
 
@@ -260,6 +356,7 @@ final class JarvisEngine: ObservableObject {
 
         lastSpoken = clean
         record(.jarvis, clean)
+        appendSpoken(clean)
         Log.brain.info("JARVIS: \(clean, privacy: .private)")
         transition(to: .speaking)
 
@@ -334,6 +431,9 @@ final class JarvisEngine: ObservableObject {
     func clearConversation() {
         history.removeAll()
         transcript.removeAll()
+        sessionSummary = ""
+        pendingSummaryInput.removeAll()
+        turnsSinceSummary = 0
         lastHeard = ""
         lastSpoken = ""
     }

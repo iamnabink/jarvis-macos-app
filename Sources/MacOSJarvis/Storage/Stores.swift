@@ -53,11 +53,32 @@ enum MemoryStore {
     }
 
     /// The MEMORIES block injected into the system prompt.
-    static func promptBlock() async -> String {
-        let items = await recent()
-        guard !items.isEmpty else { return "" }
-        let lines = items.map { "- \($0.content)" }.joined(separator: "\n")
-        return "\nWHAT YOU REMEMBER ABOUT HIM:\n\(lines)\n"
+    ///
+    /// Recall is searched against what he just said, not merely the newest facts.
+    /// A topic-blind block is how the assistant lost the thread: the one memory
+    /// that mattered was rarely among the eight most recent. Search hits lead;
+    /// the recent list follows as a baseline, with the hits filtered out of it so
+    /// nothing appears twice.
+    static func promptBlock(matching text: String = "") async -> String {
+        let relevant = text.count > 5 ? await search(text, limit: 3) : []
+        let hits = Set(relevant.map(\.id))
+        let background = await recent().filter { !hits.contains($0.id) }
+        let notes = text.count > 5 ? await NoteStore.search(text, limit: 2) : []
+
+        var block = ""
+        if !relevant.isEmpty {
+            block += "\nRELEVANT TO WHAT HE JUST SAID:\n"
+                + relevant.map { "- \($0.content)" }.joined(separator: "\n") + "\n"
+        }
+        if !notes.isEmpty {
+            block += "\nHIS NOTES ON THIS:\n"
+                + notes.map { "- \($0.prefix(200))" }.joined(separator: "\n") + "\n"
+        }
+        if !background.isEmpty {
+            block += "\nWHAT YOU REMEMBER ABOUT HIM:\n"
+                + background.map { "- \($0.content)" }.joined(separator: "\n") + "\n"
+        }
+        return block
     }
 }
 
